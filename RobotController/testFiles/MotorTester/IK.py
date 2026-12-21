@@ -65,9 +65,9 @@ class IK():
         # ]
 
         M = [
-            [1, 0, 0, L2+L3+L4],
+            [1, 0, 0, L2],
             [0, 1, 0, 0],
-            [0, 0, 1, L1],
+            [0, 0, 1, L1-L3-L4],
             [0, 0, 0, 1]
         ]
 
@@ -87,24 +87,24 @@ class IK():
         # S6 = torch.tensor(self.screw_axis([0, 0, -1], [L2, 0, L1-L3 - L4]))
         # S6 = S6.view(6, 1)
 
-        # Home Matrix M (Arm fully extended vertically)
-        M = torch.tensor([
-            [1.0, 0.0, 0.0, L2 + L3 + L4 + L5],
-            [0.0, 1.0, 0.0, 0.0],
-            [0.0, 0.0, 1.0, L1 ],
-            [0.0, 0.0, 0.0, 1.0]
-        ], dtype=torch.float64)
+        # # Home Matrix M (Arm fully extended vertically)
+        # M = torch.tensor([
+        #     [1.0, 0.0, 0.0, L2 + L3 + L4 + L5],
+        #     [0.0, 1.0, 0.0, 0.0],
+        #     [0.0, 0.0, 1.0, L1 ],
+        #     [0.0, 0.0, 0.0, 1.0]
+        # ], dtype=torch.float64)
 
         # Screw Axes
         # Updated Screw Axes definitions based on vertically stacked home config:
         S1 = torch.tensor(self.screw_axis([0, 0, 1], [0, 0, 0]))  # Base Yaw
         S2 = torch.tensor(self.screw_axis([0, 1, 0], [0, 0, L1]))  # Shoulder Pitch
         S3 = torch.tensor(self.screw_axis([0, 1, 0], [L2, 0, L1]))  # Elbow Pitch
-        S4 = torch.tensor(self.screw_axis([0, 0, 1], [L3 + L2, 0, L1]))  # Wrist roll
-        S5 = torch.tensor(self.screw_axis([0, 1, 0], [L2 + L3 + L4, 0, L1]))  # Wrist pitch
-        S6 = torch.tensor(self.screw_axis([1, 0, 0], [L2 + L3 + L4+L5, 0, L1]))  # Wrist yaw
+        S4 = torch.tensor(self.screw_axis([0, 1, 0], [-L3 + L2, 0, L1]))  # Wrist roll
+        S5 = torch.tensor(self.screw_axis([0, 0, 1], [0,0,0]))  # Wrist pitch
+        # S6 = torch.tensor(self.screw_axis([1, 0, 0], [L2 + L3 + L4+L5, 0, L1]))  # Wrist yaw
 
-        Slist = torch.stack([S1, S2, S3, S4, S5,S6], dim=1)  # Shape: (6, 5)
+        Slist = torch.stack([S1, S2, S3, S4, S5], dim=1)  # Shape: (6, 5)
 
 
 
