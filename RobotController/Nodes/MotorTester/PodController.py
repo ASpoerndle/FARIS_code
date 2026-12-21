@@ -4,6 +4,7 @@ import time
 import board
 
 from adafruit_pca9685 import PCA9685
+from RotationFocusedMotor import RotationFocusedMotor
 
 import Jetson.GPIO as GPIO
 
@@ -20,9 +21,14 @@ Purpose: This class controls the main functions of rotating the swerve pods on t
 
 
 class PodController():
-    def __init__(self, rotMotors):
+    def __init__(self,motorData,pca):
+        self.podMotors = []
+        for i in range(len(motorData)):
+            motor = RotationFocusedMotor(pca, motorData[i][0], motorData[i][1], motorData[i][2], motorData[i][3], 1)
+            self.podMotors.append(motor)
 
-        self.podMotors = rotMotors.copy()
+
+
 
 
 
@@ -69,6 +75,17 @@ class PodController():
         if(debug):
             print(f"Angle of Pod Motor 0: {angle}")
         return angle
+    """
+    Method: getAllPodAngles()
+    Purpose: returns the angle of all of the swerve pods
+    """
+    def getAllPodAngles(self,debug=False):
+        angles = []
+        for i in range(len(self.podMotors)):
+            angles.append(self.podMotors[i].getCurrentAngle())
+        if(debug):
+            print(f"All Angles: \n\tBL: {angles[0]} \n\tBR: {angles[1]}\n\tFR: {angles[2]}\n\tFL: {angles[3]}")
+        return angles
 
     """
     Method: adjustForward(debug)

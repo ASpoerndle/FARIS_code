@@ -29,7 +29,7 @@ class controller():
     def __init__(self, MC):
         self.motorController = MC
         os.environ["SDL_VIDEODRIVER"] = "dummy"
-        self.SLOW_DOWN = 1.5
+        self.SLOW_DOWN = 1.75
         pygame.init()
         pygame.joystick.init()
         self.joy = None
@@ -96,7 +96,7 @@ class controller():
 
             },
             "arm": {
-                buttonsXbox["A"]:self.toForward,
+
                 buttonsXbox["LB"]:self.motorController.armController.teleWristPitch,
                 buttonsXbox["LT"]:self.motorController.armController.teleWristRoll,
                 buttonsXbox["A"]:self.motorController.armController.teleGrasp,
@@ -110,6 +110,7 @@ class controller():
     def adjustForward(self):
         self.motorController.teleOperationController.adjustForward(False)
         self.subMode = "normal"
+        self.motorController.teleOperationController.setTeleHeading()
         self.allowLY = True
         self.allowLX = True
         
@@ -247,18 +248,20 @@ class controller():
                         elif abs(joyLY) >= 0.2 and self.allowLY:
                             self.motorController.teleOperationController.teleForward(-joyLY / self.SLOW_DOWN)
                             self.motorController.teleOperationController.teleRotate(0)
-                        elif abs(joyLX) >= 0.2 and self.allowLX and self.subMode != "sideways":
+                        elif abs(joyLX) >= 0.3 and self.allowLX and self.subMode != "sideways":
                             self.motorController.teleOperationController.teleRotate(joyLX / self.SLOW_DOWN)
                         elif abs(joyRX) >= 0.2 and self.allowRX:
                             self.motorController.teleOperationController.teleMoveTurn(joyRX / self.SLOW_DOWN)
                         elif abs(joyLX) >= 0.2 and self.allowLX and self.subMode == "sideways":
-                            self.motorController.teleOperationController.teleSideways(joyLX/self.SLOW_DOWN)
+                            self.motorController.teleOperationController.teleSideways(-joyLX/self.SLOW_DOWN)
                         else:
                             mc.stopMotors()
+                        if(abs(joyLY) < .5 and abs(joyLY) >= 0.2):
+                            self.motorController.teleOperationController.setTeleHeading()
 
                     elif self.mode == "sideways":
                         if abs(joyLX) >= 0.2 and self.allowLX:
-                            self.motorController.teleOperationController.teleSideways(joyLX / self.SLOW_DOWN)
+                            self.motorController.teleOperationController.teleSideways(-joyLX / self.SLOW_DOWN)
                         else:
                             mc.stopMotors()
 
@@ -282,12 +285,16 @@ class controller():
                         mc.stopMotors()
 
                     pygame.time.wait(10) # Prevent 100% CPU usage
-            except KeyboardInterrupt:
+            except Exception as e:
                 pygame.quit()
+                print(f"Exception: {e}")
                 #self.motorController.forceJoin()
                 self.motorController.stopMotors()
                 del self.motorController
-
-mc = MotorController()
-controller = controller(mc)
-controller.use_controller()
+try:
+    mc = MotorController()
+    controller = controller(mc)
+    controller.use_controller()
+except Exception as e:
+    mc.stopMotors()
+    print(f"Exception: {e}")

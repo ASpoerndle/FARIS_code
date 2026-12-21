@@ -10,7 +10,7 @@ class PathController():
         self.file = self.openFile(PathController.FILE_NAME,"r")
 
     def openFile(self, file, mode):
-        file = open("Path.txt", mode)
+        file = open("Path.txt",mode)
         return file
 
     def writePath(self,cords):

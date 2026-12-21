@@ -1,8 +1,8 @@
 from MotorWithEncoder import MotorWithEncoder
 
 class RotationFocusedMotor():
-   def __init__(self, pca, pin, side, enc, fVal,i2c_bus):
-       self.motor = MotorWithEncoder(pca, pin, side, enc, fVal,i2c_bus)
+   def __init__(self, pca, pin, side,enc, fVal,i2c_bus):
+       self.motor = MotorWithEncoder(pca, pin,side, enc, fVal,i2c_bus)
    def rotate(self, angle, speed, debug=False):
        speed = speed
 
@@ -36,7 +36,7 @@ class RotationFocusedMotor():
        target = current_degrees + error
        self.motor.pid.setpoint = target
        control_signal = self.motor.pid(current_degrees)
-       if abs(error) < 4:
+       if abs(error) < 6:
 
         self.motor.moveMotor(0)
 

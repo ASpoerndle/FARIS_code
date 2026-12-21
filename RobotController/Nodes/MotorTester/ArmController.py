@@ -8,6 +8,7 @@ import pytorch_mr as mr
 import board
 import Jetson.GPIO as GPIO
 from adafruit_pca9685 import PCA9685
+from MotorWithEncoder import MotorWithEncoder
 from ArmMotor import ArmMotor
 from IK import IK
 #import pandas as pd
@@ -15,22 +16,33 @@ from IK import IK
 import time
 from RotationFocusedMotor import RotationFocusedMotor
 class ArmController():
-    def __init__(self, armMotors, armServos):
-        self.armMotors = armMotors
+    def __init__(self, motorData, servoData,pca):
+        self.armMotors = []
+        self.armServos = []
+        for i, motor in enumerate(motorData):
+            motor = MotorWithEncoder(pca, motor[0], motor[1], motor[2], motor[3], 7)
+            self.armMotors.append(motor)
+        for i in servoData:
+            if (i == 6):
+                servo = Servo(pca, i, True)
+            else:
+                servo = Servo(pca, i)
+            self.armServos.append(servo)
         """
         Motor 0 = Shoulder
         Motor 1 = Arm
         Motor 2 = Forearm
         """
-        self.armServos = armServos
+
         """
         Servo 0 = Tilt (pitch)
         Servo 1 = Twist (roll)
         Servo 2 = Grab
         """
-        self.wristPitchValues = [0,45,90,135]
-        self.wristRollValues = [0,45]
-        self.graspValues = [100,160]
+        self.wristPitchValues = [90,160,180,210]
+        self.wristRollValues = [0,45,90,120,160]
+        self.graspValues = [10,65]
+
         self.wristPitchIndex = 0
         self.wristRollIndex = 0
         self.graspIndex = 0
@@ -45,6 +57,7 @@ class ArmController():
         if(self.wristRollIndex + 1 > len(self.wristRollValues)):
             self.wristRollIndex = 0
         self.armServos[1].setAngle(self.wristRollValues[self.wristRollIndex])
+        print((self.wristRollValues[self.wristRollIndex]))
         self.wristRollIndex += 1
     def teleGrasp(self):
         if(self.graspIndex + 1 > len(self.graspValues)):
@@ -54,12 +67,12 @@ class ArmController():
         self.graspIndex += 1
         
     def obtainJointAngles(self, x,y,z):
-        angleList = IK.performIK(x,y,z)
+        angleList = self.IK.performIK(x , y, z)
         return angleList
     def travelArm(self,x,y,z,debug=False):
         jointAngles = self.obtainJointAngles(x,y,z)
         #TODO Uncomment to allow for arm to auto rotate
-        #self.setRotationArm(jointAngles,debug)
+        self.setRotationArm(jointAngles,debug)
         if(debug):
             print(f"Arm traveled: \n Real World Position: \n \t {x} \n \t {y} \n \t {z}")
             print(f"Joint Angles:")
@@ -72,8 +85,8 @@ class ArmController():
              to the correct position
     """
     def setRotationArm(self, angle,debug=False):
-        motorList = [self.armMotors[1],self.armMotors[2]]
-
+        motorList = [self.armMotors[0],self.armMotors[1],self.armMotors[2]]
+        servoList = [self.armServos[0],self.armServos[1]]
         #rotation matrix = 3 x 4
         stopCond = len(motorList) == 0
         speed = 0.3
@@ -88,9 +101,13 @@ class ArmController():
                     break
                     #else:
                 #    motor.motor.motor.moveMotor(speed)
+
         for motor in motorList:
             motor.motor.motor.stopMotor()
-
+        i = 0
+        for servo in servoList:
+            servo.setAngle(angle[i+3])
+            i+=1
 
     def checkRotate(self, motor, angle, speed, debug=False):
             return motor.rotate(angle, speed, debug)
@@ -123,7 +140,7 @@ class ArmController():
     def stopMotors(self):
         for motor in self.armMotors:
             motor.moveMotor(0)
-
+"""
 GPIO.cleanup()
 GPIO.setmode(GPIO.BOARD)
 i2c = board.I2C()
@@ -152,20 +169,20 @@ try:
     arm.armMotors[1].motor.motor.moveMotor(0) 
 
     #Set J2 to 45 degrees and J3 to -30 degrees
-    arm.setRotationArm([45,-30],True)
+    #arm.setRotationArm([0,124.1,104.7312,0,0],True)
 
     # Set J2 to -45 degrees and J3 to -30 degrees
-    arm.setRotationArm([-45,-30],True)
+    #arm.setRotationArm([-45,-30],True)
 
-    input("Pause")
+    #input("Pause")
     # Set J2 to 45 degrees and J3 to -65 degrees (this can be used as a "default" position)
-    arm.setRotationArm([45,-65],True)
+    #arm.setRotationArm([45,-65],True)
 
-    arm.travelArm(0,0,0)
-
+    arm.travelArm(0.4,-0.02,0.3,False)
+    
 
 except KeyboardInterrupt:
     arm.killMotors()
 
 arm.killMotors()
-
+"""

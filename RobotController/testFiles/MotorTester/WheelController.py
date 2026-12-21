@@ -30,12 +30,15 @@ class WheelController():
             motor = DriveFocusedMotor(pca, motorData[i][0], motorData[i][1], motorData[i][2], motorData[i][3], 1)
             self.wheelMotors.append(motor)
         self.targetHeading = self.getHeading()
+        self.stopCond = False
 
         """
         Method: getHeading()
         Purpose: to retrieve the current heading of the Octoquad
         """
-
+    def emergencyStop(self):
+        self.stopCond = True
+        self.stopMotors()
     def getHeading(self):
         heading = self.wheelMotors[0].motor.encoder.getCurrentHeading()
         if (heading < 0):
@@ -211,7 +214,7 @@ class WheelController():
 
         # Alter logic for determing ramp up and ramp down
         MotorList = self.wheelMotors.copy()
-        stopCond = False
+        self.stopCond = False
         isThere = False
         if (debug):
             print(f"Polar: {polar}")
@@ -222,8 +225,8 @@ class WheelController():
             print(f"Reset encoder {MotorList[0]}")
         motor_speedB = 0.4
         motor_speedF = 0.4
-        while (not stopCond):
-            stopCond = len(MotorList) <= 3
+        while (not self.stopCond):
+            self.stopCond = len(MotorList) <= 3
             current_heading = self.getHeading()
             if (debug):
                 print(f"Current heading: {current_heading} | Target Heading: {target_heading}")
@@ -279,7 +282,7 @@ class WheelController():
                     break
                 # if (debug):
                 # print(f"Loop: {i} | Ticks {ticks} | Current Motor Tick: {motor.motor.encoder.getEncoderPosition()}")
-                stopCond = len(MotorList) <= 3
+                self.stopCond = len(MotorList) <= 3
 
                 if (debug):
                     print(f'Ticks: {ticks} + Speed: {speed}')

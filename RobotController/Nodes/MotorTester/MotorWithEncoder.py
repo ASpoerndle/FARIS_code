@@ -24,6 +24,7 @@ class MotorWithEncoder(Motor):
   I2C_BUS = 1
 
   def __init__(self, pca, pin, side, enc, fVal,i2c_bus):
+    
     Motor.__init__(self,pca,pin,side)
 
 
@@ -42,7 +43,7 @@ class MotorWithEncoder(Motor):
 
 
 
-    self.pid = PID(0.05,0.000003,0.000002, setpoint=(fVal)) 
+    self.pid = PID(0.05,0.000005,0.000002, setpoint=(fVal)) 
     self.pid.output_limits=(-.6,.6)
 
 
